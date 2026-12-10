@@ -1,5 +1,5 @@
-% References for "PQ Dark Skippy". Entries marked % VERIFY need the author/venue/year
-% confirmed before submission (do not cite as-is).
+% References for "PQ Dark Skippy". All entries verified against publisher/arXiv/NIST
+% sources (authors, venue, year, pages, DOI) as of 2026-12-10.
 
 @misc{darkskippy2024,
   author = {Nick Farrow and Lloyd Fournier and Robin Linus},
@@ -33,16 +33,15 @@
   title  = {{Falcon}: Fast-{F}ourier Lattice-based Compact Signatures over {NTRU}
             (Specification v1.2)},
   year   = {2020},
-  howpublished = {NIST PQC Round 3 submission, \url{https://falcon-sign.info/}},
-  note   = {FN-DSA (FIPS 206) is based on this; verify author list/version}
+  howpublished = {NIST PQC Round 3 submission, v1.2, \url{https://falcon-sign.info/}},
+  note   = {FN-DSA (FIPS 206) is based on this}
 }
 
 @misc{fips206status,
   author = {{National Institute of Standards and Technology}},
   title  = {{FN-DSA} ({FFT} over {NTRU}-Lattice-Based Digital Signature Algorithm), forthcoming},
   year   = {2025},
-  howpublished = {Submitted for approval 28 Aug 2025; no public draft as of late 2026},
-  note   = {VERIFY status at submission time}
+  howpublished = {Submitted for internal approval 28 Aug 2025; no public draft as of late 2026}
 }
 
 @inproceedings{ateniese2015subversion,
@@ -82,27 +81,29 @@
   title   = {Estimation des densit\'es: risque minimax},
   journal = {Zeitschrift f\"ur Wahrscheinlichkeitstheorie und Verwandte Gebiete},
   volume  = {47},
-  year    = {1979}
+  pages   = {119--137},
+  year    = {1979},
+  doi     = {10.1007/BF00535278}
 }
 
 @article{liu2022asalattice,
-  author  = {Liu and Yu and others},
+  author  = {Jinhui Liu and Yong Yu and Fusheng Wu and Yuehua Cheng and Huanguo Zhang},
   title   = {An Algorithm Substitution Attack on {Fiat--Shamir} Signatures Based on Lattice},
   journal = {Wuhan University Journal of Natural Sciences},
   volume  = {27},
   number  = {1},
   pages   = {17--25},
   year    = {2022},
-  note    = {Covers BLISS, BG, Ring-TESLA, PASSSign, GLP; VERIFY full author list and page range}
+  doi     = {10.1051/wujns/2022271017},
+  note    = {Covers BLISS, BG, Ring-TESLA, PASSSign, GLP}
 }
 
 @article{chowdhury2022hpc,
-  author  = {Chowdhury, Sutanu and Mahapatra, Anupam and Soni, Deepraj and Karri, Ramesh},
+  author  = {Animesh Basak Chowdhury and Anushree Mahapatra and Deepraj Soni and Ramesh Karri},
   title   = {Fuzzing+Hardware Performance Counters-Based Detection of Algorithm Subversion
              Attacks on Post-Quantum Signature Schemes},
   journal = {IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems},
   year    = {2022},
   doi     = {10.1109/TCAD.2022.3159749},
-  note    = {ML/HPC detection, tested Dilithium/Falcon/Rainbow/SPHINCS+; arXiv:2203.06782.
-             VERIFY author given names}
+  note    = {ML/HPC detection, tested Dilithium/Falcon/Rainbow/SPHINCS+; arXiv:2203.06782}
 }
