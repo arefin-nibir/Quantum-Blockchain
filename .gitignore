@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.pyc
+data/raw/
+*.parquet
+# LaTeX build files
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+# Third-party PQC references are fetched by scripts/fetch_third_party.sh, never committed
+third_party/
+# Earlier, paused project kept local only (not published)
+parked/
+# Third-party reference PDFs (not ours to redistribute) and the redundant template kit
+related/
+templates/

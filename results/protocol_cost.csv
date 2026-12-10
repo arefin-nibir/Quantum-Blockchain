@@ -1,0 +1,12 @@
+scheme,mechanism,added_round_trips,device_hashes,host_hashes,added_bytes,sig_bytes,overhead_pct_of_sig,needs_escrow,pinned_field_bytes,auditor_resign_ms_per_sig
+SLH-DSA-128f,commit-reveal,1,2,2,96,17088,0.56,False,16.0,
+Falcon-512,commit-reveal,1,2,2,96,666,14.41,False,40.0,
+ML-DSA-44,key-holding audit f=0.1,0,0,0,0,2420,0.0,True,,4.05
+ML-DSA-44,key-holding audit f=1.0,0,0,0,0,2420,0.0,True,,40.46
+ML-DSA-44,ZK derivation proof,0,0,0,1 ZK proof/sig (hash-relation; not instantiated),2420,,False,,
+ML-DSA-65,key-holding audit f=0.1,0,0,0,0,3309,0.0,True,,5.85
+ML-DSA-65,key-holding audit f=1.0,0,0,0,0,3309,0.0,True,,58.47
+ML-DSA-65,ZK derivation proof,0,0,0,1 ZK proof/sig (hash-relation; not instantiated),3309,,False,,
+ML-DSA-87,key-holding audit f=0.1,0,0,0,0,4627,0.0,True,,8.63
+ML-DSA-87,key-holding audit f=1.0,0,0,0,0,4627,0.0,True,,86.31
+ML-DSA-87,ZK derivation proof,0,0,0,1 ZK proof/sig (hash-relation; not instantiated),4627,,False,,

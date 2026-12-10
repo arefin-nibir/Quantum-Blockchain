@@ -1,0 +1,2 @@
+param,n_bytes,deterministic_given_R,R_fixes_FORS_HT_indices,rigidity_perturbations,rigidity_still_valid
+shake_128f,16,True,True,64,0

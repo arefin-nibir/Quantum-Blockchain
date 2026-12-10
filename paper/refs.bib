@@ -1,0 +1,108 @@
+% References for "PQ Dark Skippy". Entries marked % VERIFY need the author/venue/year
+% confirmed before submission (do not cite as-is).
+
+@misc{darkskippy2024,
+  author = {Nick Farrow and Lloyd Fournier and Robin Linus},
+  title  = {{Dark Skippy}: Extracting {Bitcoin} Secret Keys from a Malicious Signing Device},
+  year   = {2024},
+  howpublished = {\url{https://darkskippy.com/}}
+}
+
+@techreport{fips204,
+  author      = {{National Institute of Standards and Technology}},
+  title       = {Module-Lattice-Based Digital Signature Standard},
+  number      = {FIPS 204},
+  institution = {U.S. Department of Commerce},
+  year        = {2024},
+  doi         = {10.6028/NIST.FIPS.204}
+}
+
+@techreport{fips205,
+  author      = {{National Institute of Standards and Technology}},
+  title       = {Stateless Hash-Based Digital Signature Standard},
+  number      = {FIPS 205},
+  institution = {U.S. Department of Commerce},
+  year        = {2024},
+  doi         = {10.6028/NIST.FIPS.205}
+}
+
+@misc{falconspec,
+  author = {Pierre-Alain Fouque and Jeffrey Hoffstein and Paul Kirchner and Vadim Lyubashevsky
+            and Thomas Pornin and Thomas Prest and Thomas Ricosset and Gregor Seiler and
+            William Whyte and Zhenfei Zhang},
+  title  = {{Falcon}: Fast-{F}ourier Lattice-based Compact Signatures over {NTRU}
+            (Specification v1.2)},
+  year   = {2020},
+  howpublished = {NIST PQC Round 3 submission, \url{https://falcon-sign.info/}},
+  note   = {FN-DSA (FIPS 206) is based on this; verify author list/version}
+}
+
+@misc{fips206status,
+  author = {{National Institute of Standards and Technology}},
+  title  = {{FN-DSA} ({FFT} over {NTRU}-Lattice-Based Digital Signature Algorithm), forthcoming},
+  year   = {2025},
+  howpublished = {Submitted for approval 28 Aug 2025; no public draft as of late 2026},
+  note   = {VERIFY status at submission time}
+}
+
+@inproceedings{ateniese2015subversion,
+  author    = {Giuseppe Ateniese and Bernardo Magri and Daniele Venturi},
+  title     = {Subversion-Resilient Signature Schemes},
+  booktitle = {ACM CCS},
+  year      = {2015},
+  doi       = {10.1145/2810103.2813635}
+}
+
+@inproceedings{bpr2014asa,
+  author    = {Mihir Bellare and Kenneth G. Paterson and Phillip Rogaway},
+  title     = {Security of Symmetric Encryption against Mass Surveillance},
+  booktitle = {CRYPTO},
+  year      = {2014},
+  doi       = {10.1007/978-3-662-44371-2_1}
+}
+
+@inproceedings{youngyung1997klepto,
+  author    = {Adam Young and Moti Yung},
+  title     = {Kleptography: Using Cryptography against Cryptography},
+  booktitle = {EUROCRYPT},
+  year      = {1997},
+  doi       = {10.1007/3-540-69053-0_6}
+}
+
+@inproceedings{msd2015firewalls,
+  author    = {Ilya Mironov and Noah Stephens-Davidowitz},
+  title     = {Cryptographic Reverse Firewalls},
+  booktitle = {EUROCRYPT},
+  year      = {2015},
+  doi       = {10.1007/978-3-662-46803-6_22}
+}
+
+@article{bretagnolle1979huber,
+  author  = {Jean Bretagnolle and Catherine Huber},
+  title   = {Estimation des densit\'es: risque minimax},
+  journal = {Zeitschrift f\"ur Wahrscheinlichkeitstheorie und Verwandte Gebiete},
+  volume  = {47},
+  year    = {1979}
+}
+
+@article{liu2022asalattice,
+  author  = {Liu and Yu and others},
+  title   = {An Algorithm Substitution Attack on {Fiat--Shamir} Signatures Based on Lattice},
+  journal = {Wuhan University Journal of Natural Sciences},
+  volume  = {27},
+  number  = {1},
+  pages   = {17--25},
+  year    = {2022},
+  note    = {Covers BLISS, BG, Ring-TESLA, PASSSign, GLP; VERIFY full author list and page range}
+}
+
+@article{chowdhury2022hpc,
+  author  = {Chowdhury, Sutanu and Mahapatra, Anupam and Soni, Deepraj and Karri, Ramesh},
+  title   = {Fuzzing+Hardware Performance Counters-Based Detection of Algorithm Subversion
+             Attacks on Post-Quantum Signature Schemes},
+  journal = {IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems},
+  year    = {2022},
+  doi     = {10.1109/TCAD.2022.3159749},
+  note    = {ML/HPC detection, tested Dilithium/Falcon/Rainbow/SPHINCS+; arXiv:2203.06782.
+             VERIFY author given names}
+}

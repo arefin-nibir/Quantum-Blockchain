@@ -1,0 +1,301 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\DeclareMathOperator{\KL}{KL}
+
+\begin{document}
+
+\title{PQ Dark Skippy: Key Exfiltration through NIST Post-Quantum Signatures,
+and Which Ones Can Be Made Exfiltration-Proof}
+
+\author{\IEEEauthorblockN{Author(s) omitted for review}}
+
+\maketitle
+
+\begin{abstract}
+A malicious signing device can leak its own secret key through the signatures it emits, as the
+2024 \emph{Dark Skippy} attack showed for ECDSA/Schnorr. The deployed countermeasure,
+anti-exfil (host-contributed nonce randomness), exists only for those schemes. We ask what
+happens as signing devices migrate to the NIST post-quantum standards ML-DSA (FIPS~204),
+SLH-DSA (FIPS~205), and FN-DSA/Falcon (to be FIPS~206). We show that all three admit covert
+exfiltration channels through fields a verifier never checks---Falcon's 40-byte salt leaks a
+32-byte seed in \emph{one} signature, SLH-DSA's randomizer in about three---and that a
+commit--reveal protocol pins those public-randomness fields. We then prove a sharp separation.
+\emph{SLH-DSA} is \emph{computationally unique} given a pinned randomizer: two distinct valid
+signatures yield a tweakable-hash collision, so its only residual channel is aborting, which is
+bounded and observable. \emph{Falcon} retains a selection channel, but its near-constant signing
+time (CV $6\%$) makes grinding detectable---a likelihood-ratio or learned latency watchdog
+flags it within tens of signatures. \emph{ML-DSA}, the default choice, is the hardest: its
+rejection sampling and unverifiable masking randomness enable a \emph{precomputation-camouflage}
+attack that leaks a 256-bit seed in ${\sim}2.6$k--$4.6$k signatures with \emph{zero} timing or
+iteration-count footprint, and we establish a \emph{trichotomy}: no black-box host protocol can close it (a caching device
+defeats any consistency audit), any derivation-verifying check is \emph{escrow-equivalent}---we
+prove revealing the per-signature mask recovers the key, $s_1=(z-y)c^{-1}$---and the only
+escrow-free route is a zero-knowledge derivation proof. Thus among NIST signatures, SLH-DSA alone
+can be made exfiltration-proof without escrow. All attacks produce signatures that verify under an independent implementation
+(pyca/cryptography for ML-DSA).
+\end{abstract}
+
+\section{Introduction}
+Hardware wallets, HSMs, secure elements, and code-signing appliances are trusted to hold a
+secret key and reveal nothing but signatures. A \emph{subverted} or \emph{kleptographic} device
+breaks that trust by hiding key material inside otherwise valid signatures. Dark
+Skippy~\cite{darkskippy2024} made this concrete for Bitcoin: malicious firmware encodes the
+wallet seed into ECDSA/Schnorr nonces and the attacker, watching the public chain, recovers it
+from two to four signatures. The response, \emph{anti-exfil} / sign-to-contract, forces the
+nonce to depend on host-supplied randomness the device commits to in advance; it exists only
+for ECDSA/Schnorr.
+
+Signing devices are now adopting the NIST post-quantum standards. \textbf{No anti-exfiltration
+mechanism exists for any PQC signature}, and prior subversion work targets round-3 candidates
+(BLISS/GLP~\cite{liu2022asalattice}; Dilithium/Falcon/SPHINCS+ detection via hardware performance
+counters~\cite{chowdhury2022hpc}) or argues abstractly
+that unique signatures resist subversion~\cite{ateniese2015subversion}---never the final
+standards, their public-randomness fields, host-assisted protocols, precomputation, or
+timing-based detection. We close that gap.
+
+\paragraph{Contributions}
+\begin{itemize}
+  \item \textbf{PQ Dark Skippy (\S\ref{sec:channels}).} Concrete exfiltration channels for
+  ML-DSA, SLH-DSA, and Falcon through fields a verifier never checks. Signatures verify
+  normally, confirmed against an independent implementation.
+  \item \textbf{Commit--reveal anti-exfil and a uniqueness theorem (\S\ref{sec:slh}).} A
+  host-assisted protocol pins the public-randomness fields. We prove SLH-DSA is
+  computationally unique given the randomizer, so it has zero covert capacity beyond a bounded,
+  observable abort channel.
+  \item \textbf{ML-DSA precomputation camouflage and a trichotomy (\S\ref{sec:mldsa}).} A
+  zero-footprint attack against timing and iteration-count watchdogs, and a complete control
+  theory: black-box policing is impossible, any derivation-verifying check is escrow-equivalent
+  (we prove revealing the mask recovers the key), and escrow-free closure needs a ZK proof.
+  \item \textbf{Falcon timing detection (\S\ref{sec:falcon}).} From real latency measurements,
+  likelihood-ratio and learned detectors catch Falcon grinding within tens of signatures.
+  \item \textbf{A scheme ranking (\S\ref{sec:ranking})} for exfiltration resistance.
+\end{itemize}
+
+\section{Background and Threat Model}
+\paragraph{Schemes} ML-DSA (FIPS~204)~\cite{fips204} is a Fiat--Shamir lattice scheme with
+rejection sampling: it draws a masking vector $y$, forms $w=Ay$, challenges $c=H(\mu\|w_1)$, and
+restarts until $z=y+cs_1$ passes norm bounds (expected $4.25$/$5.1$/$3.85$ iterations at levels
+44/65/87). SLH-DSA (FIPS~205)~\cite{fips205} is hash-based: a randomizer $R$ fixes a message
+digest and the FORS/hypertree indices, and the signature is a hash-path opening. Falcon
+~\cite{falconspec} samples a short lattice vector under a 40-byte public salt; it is being
+standardized as FN-DSA (FIPS~206), which had no public draft as of late 2026~\cite{fips206status},
+so we follow the Falcon specification the standard is based on.
+
+\paragraph{Threat model} As in Dark Skippy, malicious signing firmware shares a key $K$ with an
+attacker and leaks a 32-byte secret $S$ through signatures that verify normally; the attacker
+observes only public signatures and their messages. We additionally consider a \emph{host} that
+runs an interactive protocol with the device and may observe signing latency, but does not hold
+the signing key (except where stated).
+
+\section{PQ Dark Skippy: Free Channels}\label{sec:channels}
+Each scheme carries a field the verifier never constrains (Table~\ref{tab:channels}). Falcon's
+salt is sent in the clear and unchecked, so one signature carries $\mathrm{Enc}_K(S)$ plus an
+8-byte tag. SLH-DSA's randomizer $R$ is likewise unchecked against $\mathrm{PRF}_{\mathrm{msg}}$,
+leaking $S$ in $n$-byte chunks. ML-DSA has no public random field, but the firmware can
+\emph{grind}: re-sign with fresh internal randomness until $k$ bits of a keyed hash of the
+signature equal the next $k$ secret bits (${\sim}2^k$ attempts per $k$ bits). Signatures verify
+under an independent implementation (pyca/cryptography for ML-DSA).
+
+\begin{table}[t]\centering
+\caption{Free exfiltration channels (32-byte seed).}\label{tab:channels}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Scheme & Channel & Seed leaks after \\ \midrule
+Falcon-512 & 40 B public salt & \textbf{1 signature} \\
+SLH-DSA-128 & 16 B randomizer $R$ & ${\sim}3$ signatures \\
+ML-DSA & grinding a keyed tag & $2^k$ attempts / $k$ bits \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Commit--Reveal and SLH-DSA Uniqueness}\label{sec:slh}
+We pin the public randomness: the device commits $c=H(r_d)$, the host sends $\rho$, and the
+field must equal $H(r_d\|\rho)$. Neither side controls it. Honest devices pass; free-channel
+devices are rejected for both SLH-DSA and Falcon.
+
+\begin{theorem}[Uniqueness given $R$]\label{thm:unique}
+Fix $\mathrm{PK}$, message $M$, and randomizer $R$. If an adversary holding $\mathrm{SK}$ outputs
+two distinct valid SLH-DSA signatures for $(\mathrm{PK},M)$ sharing $R$, one extracts in linear
+time a collision or second preimage for the tweakable hash $\mathrm{Th}$.
+\end{theorem}
+\begin{proof}[Proof sketch]
+$R$ and $M$ fix the digest and hence the FORS keypair and hypertree leaf; both signatures drive
+the \emph{same} verification DAG to the same root. As they differ, descend to a highest node
+whose two $\mathrm{Th}$ inputs differ while outputs agree: that is a collision; if the first
+difference is at a revealed leaf value, it is a second preimage. (Full proof in Appendix~A.)
+\end{proof}
+
+\begin{corollary}[Abort channel]
+With $R$ pinned the signature is unique, so the only freedom is whether to emit it. Under a host
+retry budget $t$, capacity is $\le\log_2(t+1)$ bits per accepted signature, and every abort is
+observable; $t=0$ gives zero covert capacity.
+\end{corollary}
+Empirically (shake\_128f), signatures are byte-identical given $R$ across fresh signer objects,
+and $0/64$ single-byte perturbations of the non-$R$ body re-verify---consistent with
+Theorem~\ref{thm:unique}. SLH-DSA is thus the one NIST signature a black-box host protocol makes
+exfiltration-proof without escrow.
+
+\section{ML-DSA: Precomputation Camouflage and an Impossibility}\label{sec:mldsa}
+\paragraph{Residual grinding is bounded} Against an exact iteration-count watchdog, both the
+leaked information $I(q)$ and the detectability $\KL$ are $O(q^2)$, so there is no square-root
+law: a device kept $\delta$-undetectable ($n\cdot\KL\le0.1$ nats) leaks $\le0.26$ bits in total.
+
+\paragraph{Precomputation camouflage} The verifier cannot check how $y$ was derived, so the
+device precomputes $(y,Ay,w_1)$ while idle and, at signing time, pays only the message-dependent
+cost per candidate. Measured, about half a loop iteration is precomputable, giving
+$r\approx1.9$--$2.1$ candidates per honest-iteration time slot. Running an honest candidate
+stream alongside makes the timing distribution \emph{exactly} honest (zero footprint) while bonus
+candidates carry $0.056$--$0.098$ bits/signature: a 256-bit seed leaks in ${\sim}2.6$k--$4.6$k
+signatures (Fig.~\ref{fig:capacity}), verifiable under the independent implementation.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{figures/capacity_vs_r.pdf}
+\caption{Signatures to leak 256 bits vs the precomputation ratio $r$.}\label{fig:capacity}
+\end{figure}
+
+\paragraph{A trichotomy for policing ML-DSA} We show the control problem has exactly three
+regimes.
+
+\emph{(1) Black-box host protocols fail.} Fold a fresh host nonce $\rho_{\mathrm{host}}$ into
+$\mathrm{rnd}$ so $y$ depends on it, and audit by re-signing. A device that caches
+$(M,\rho_{\mathrm{host}})\!\to\!\sigma$ and otherwise emits a fresh precomputed candidate passes
+both reproducibility (repeats hit the cache) and sensitivity (fresh nonces get a different
+candidate) while its output never depends on $\rho_{\mathrm{host}}$. Since the host cannot
+recompute $y$, \emph{no} black-box check binds $y$ to the nonce (confirmed: the audit flags
+neither the caching adversary nor the honest device).
+
+\emph{(2) Verifying the derivation is escrow-equivalent.} The only way to catch (1) is to check
+how $y$ was derived, which requires the device to reveal $y$ (or its seed). But this leaks the
+key:
+\begin{theorem}[Escrow-equivalence]\label{thm:escrow}
+Any ML-DSA anti-exfil protocol in which the device reveals the per-signature mask $y$ leaks the
+signing key: from one signature, $s_1=(z-y)\,c^{-1}$ in $R_q$, where $c=\mathrm{SampleInBall}
+(\tilde c)$ is public. Equivalently, a derivation-verifying check gives the verifier the key.
+\end{theorem}
+\begin{proof}
+ML-DSA sets $z=y+c s_1$, so $z-y=c s_1$; in the NTT domain $(z-y)^\wedge_i=\hat c_i\,\hat
+s_{1,i}$ pointwise, invertible wherever $\hat c_i\neq0$ (a second signature covers any zero
+coordinate). We recover $s_1$ exactly from $3$ signatures against real ML-DSA-44.
+\end{proof}
+A key-holding auditor (pin deterministic mode, recompute the one true signature) is the same
+regime: sound, with $P(\text{evade }256\text{ bits})=(1-f)^{256/k}$ at sampling fraction $f$
+(e.g.\ $2\times10^{-12}$ at $f{=}0.1,k{=}1$), but it holds $\mathrm{SK}$. Theorem~\ref{thm:escrow}
+shows escrow is \emph{necessary} for a reveal-based check, not incidental.
+
+\emph{(3) Escrow-free closure needs zero knowledge.} The remaining option is for the device to
+prove, in zero knowledge, that $y=\mathrm{ExpandMask}(H(r_d\|\rho),\kappa)$ and that $\tilde c$
+used $w_1=\mathrm{HighBits}(Ay)$, revealing nothing about $y$. This closes the channel without
+escrow but adds a hash-relation ZK proof per signature; an efficient instantiation is open.
+This trichotomy is what makes ML-DSA uniquely hard: SLH-DSA (\S\ref{sec:slh}) and Falcon
+(\S\ref{sec:falcon}) are policed in regime analogues that need neither escrow nor ZK.
+
+\section{Falcon: Policing Grinding by Timing}\label{sec:falcon}
+Falcon's honest signing is near-constant (measured Falcon-512: mean $25.8$\,ms, CV $6.1\%$,
+always one iteration). A device grinding $k$ bits runs ${\sim}2^k$ full signatures, so a carrier's
+latency is a sum of honest-sign times---a large bump. Resampling the real timings, a
+per-signature likelihood-ratio test gives AUC $0.75/0.87/0.97$ for $k{=}1/2/4$; a threshold
+watchdog detects grinding within ${\sim}10$--$20$ signatures even at $10^{-4}$ false alarm per
+signature; a logistic-regression window classifier gives AUC $0.82$--$0.93$. Falcon grinding is
+therefore policeable by a latency watchdog, without escrow.
+
+\paragraph{Why timing closes the salt channel, and FN-DSA caveats} Commit--reveal pins the
+40-byte salt exactly as it pins SLH-DSA's $R$, so a device cannot freely choose it. The residual
+freedom is selection by re-signing (grinding), and because HashToPoint$(\mathrm{salt}\|M)$
+changes the sampled vector, each candidate is a \emph{full} signing operation---hence the timing
+bump that the watchdog catches. Falcon also admits a deterministic mode (salt derived from key and
+message); like deterministic ML-DSA it is not black-box verifiable, but its constant time keeps
+grinding detectable regardless, so Falcon is policed without escrow in either mode. These claims
+follow the Falcon specification~\cite{falconspec}; FN-DSA (FIPS~206) had no public draft as of late
+2026~\cite{fips206status}, and the salt field and signing nonce handling should be re-checked
+against the Initial Public Draft when released---our analysis needs only that the salt remain a
+public, verifier-unconstrained 40-byte field, which the specification mandates.
+
+\section{A Ranking for Exfiltration Resistance}\label{sec:ranking}
+\begin{table}[t]\centering
+\caption{Can a black-box host policer stop key exfiltration?}\label{tab:ranking}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Scheme & Free channel & Policed by & Escrow? \\ \midrule
+SLH-DSA & randomizer $R$ & uniqueness (commit--reveal) & no \\
+Falcon  & 40 B salt & timing watchdog & no \\
+ML-DSA  & grinding/precompute & key-holding audit, or ZK & \textbf{yes}, or ZK \\ \bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:ranking} summarizes the separation: SLH-DSA is exfiltration-proof by computational
+uniqueness and Falcon is policeable by timing, both without escrow; ML-DSA---the default---is the
+only standard no black-box host protocol can police, and (Theorem~\ref{thm:escrow}) any
+reveal-based check for it is escrow-equivalent, leaving zero-knowledge derivation proofs as the
+sole escrow-free route.
+
+\section{Deployment Cost}\label{sec:cost}
+Commit--reveal adds, per signature, one round trip, a 96-byte exchange (32-byte commit, nonce,
+and opening), and a few SHAKE-256 hashes over ${<}100$ bytes (microseconds). The pinned field is
+already in the signature. For SLH-DSA-128f ($17088$-byte signatures) the byte overhead is $0.56\%$;
+for Falcon-512 ($666$ bytes) it is $14.4\%$ of a small signature---in both the dominant cost is the
+extra round-trip latency, not compute. ML-DSA's escrow option costs the auditor a re-sign on a
+sampled fraction $f$ (measured $4$--$9$\,ms/signature at $f{=}0.1$, one full re-sign at $f{=}1$)
+and the key; the ZK option costs one hash-relation proof per signature. All commit--reveal costs
+are well within hardware-wallet budgets.
+
+\section{Related Work}
+\emph{Kleptography.} Young and Yung's SETUP channels~\cite{youngyung1997klepto} first hid secrets
+in cryptographic outputs; Bellare, Paterson, and Rogaway formalized algorithm-substitution
+attacks on symmetric encryption~\cite{bpr2014asa}. Dark Skippy~\cite{darkskippy2024} is the
+practical instantiation for Bitcoin signing devices.
+
+\emph{Defenses.} Ateniese, Magri, and Venturi show unique signatures resist
+subversion~\cite{ateniese2015subversion}; reverse firewalls sanitize untrusted
+randomness~\cite{msd2015firewalls}; anti-exfil (sign-to-contract) deploys host-contributed
+nonces for ECDSA/Schnorr. We extend uniqueness from an abstract property to a concrete,
+proven theorem for SLH-DSA (Thm.~\ref{thm:unique}), and show why its natural analogues fail for
+ML-DSA (Thm.~\ref{thm:escrow}).
+
+\emph{PQ subversion.} Prior work targets round-3 candidates: an algorithm-substitution attack on
+lattice Fiat--Shamir schemes (BLISS, GLP, Ring-TESLA)~\cite{liu2022asalattice}, and ML/hardware-
+performance-counter detection of subverted Dilithium/Falcon/SPHINCS+
+implementations~\cite{chowdhury2022hpc}. Neither treats the final standards, their
+public-randomness fields, host-assisted protocols, precomputation, or the escrow boundary.
+Our detectability bounds use the Bretagnolle--Huber inequality~\cite{bretagnolle1979huber}.
+
+\section{Conclusion}
+As signing devices adopt NIST PQC, exfiltration resistance diverges sharply by scheme. SLH-DSA
+can be made provably exfiltration-proof without escrow; Falcon can be policed by timing; ML-DSA
+cannot be policed black-box and needs key escrow or a scheme change that makes $y$'s derivation
+verifiable. Deployers choosing a PQ signature for an untrusted-firmware setting should weigh this.
+
+\appendix
+\subsection{Full proof of Theorem~\ref{thm:unique}}
+An SLH-DSA signature is $\sigma=(R,\sigma_{\mathrm{FORS}},\sigma_{\mathrm{HT}})$. Verification
+computes $\mathit{digest}=H_{\mathrm{msg}}(R,\mathrm{PK.seed},\mathrm{PK.root},M)$ and parses
+$(\mathit{md},\mathit{idx}_{\mathrm{tree}},\mathit{idx}_{\mathrm{leaf}})$ from it; all node hashes
+$F,H$, the WOTS\textsuperscript{+} chains, and the tree hashes are instances of one tweakable hash
+family $\mathrm{Th}$, each call tweaked by a unique address $\mathrm{ADRS}$. Fix $R$ and $M$: then
+the digest and the triple are fixed, so both signatures use the same FORS keypair and hypertree
+leaf and drive the \emph{same} verification DAG (identical addresses) toward $\mathrm{PK.root}$.
+Suppose two distinct valid signatures share $R$; they differ in $\sigma_{\mathrm{FORS}}$ or
+$\sigma_{\mathrm{HT}}$. Both recompute $\mathrm{PK.root}$ at the top, so for every node both inputs
+to that node's $\mathrm{Th}$ call yield equal parents. Descend to a highest node $v$ whose two
+inputs differ while outputs agree (one exists: inputs differ below, outputs agree at the root). At
+$v$ we have $x\neq x'$ with $\mathrm{Th}_{\mathrm{ADRS}}(x)=\mathrm{Th}_{\mathrm{ADRS}}(x')$---a
+collision. If the first disagreement is at a revealed FORS secret or WOTS\textsuperscript{+} chain
+start, whose honest value is $\mathrm{PRF}(\mathrm{SK.seed},\mathrm{ADRS})$, then $x'$ is a second
+preimage for the honest $x$. Either is extracted by comparing the two transcripts in linear
+time. \qed
+
+\subsection{Recovery detail for Theorem~\ref{thm:escrow}}
+With $z=y+cs_1$ and $c=\mathrm{SampleInBall}(\tilde c)$ public, $z-y=cs_1$. In the NTT domain
+multiplication is pointwise, so $(z-y)^\wedge_i=\hat c_i\hat s_{1,i}$; wherever $\hat c_i\neq 0$,
+$\hat s_{1,i}=(z-y)^\wedge_i\,\hat c_i^{-1}\bmod q$. A second signature (fresh $c$) covers any zero
+coordinate. We recover every coordinate of $s_1$ exactly from three ML-DSA-44 signatures; $s_1$ is
+the short secret, so revealing $y$ is equivalent to escrowing the key.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

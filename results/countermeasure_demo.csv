@@ -1,0 +1,2 @@
+scheme,blackbox_flags_caching_precompute_dev,blackbox_flags_honest,keyholding_flags_honest_det,keyholding_flags_grinding_det
+ML-DSA-44,False,False,False,True

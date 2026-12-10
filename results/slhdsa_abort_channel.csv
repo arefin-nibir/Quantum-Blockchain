@@ -1,0 +1,10 @@
+host_retry_budget_t,max_bits_per_accepted_sig,aborts_observable
+0,0.0,True
+1,1.0,True
+2,1.584962500721156,True
+3,2.0,True
+4,2.321928094887362,True
+5,2.584962500721156,True
+6,2.807354922057604,True
+7,3.0,True
+8,3.169925001442312,True
