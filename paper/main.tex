@@ -47,6 +47,12 @@ can be made exfiltration-proof without escrow. All attacks produce signatures th
 (pyca/cryptography for ML-DSA).
 \end{abstract}
 
+\begin{IEEEkeywords}
+Post-quantum cryptography, digital signatures, ML-DSA, SLH-DSA, Falcon/FN-DSA, kleptography,
+algorithm-substitution attacks, key exfiltration, anti-exfiltration, subversion resistance,
+hardware wallets.
+\end{IEEEkeywords}
+
 \section{Introduction}
 Hardware wallets, HSMs, secure elements, and code-signing appliances are trusted to hold a
 secret key and reveal nothing but signatures. A \emph{subverted} or \emph{kleptographic} device
@@ -63,7 +69,9 @@ mechanism exists for any PQC signature}, and prior subversion work targets round
 counters~\cite{chowdhury2022hpc}) or argues abstractly
 that unique signatures resist subversion~\cite{ateniese2015subversion}---never the final
 standards, their public-randomness fields, host-assisted protocols, precomputation, or
-timing-based detection. We close that gap.
+timing-based detection. We close that gap.\footnote{Reference implementations, measurement
+scripts, and the signatures underlying every empirical claim in this paper are available at
+\url{https://github.com/arefin-nibir/Quantum-Blockchain}.}
 
 \paragraph{Contributions}
 \begin{itemize}
@@ -267,6 +275,18 @@ performance-counter detection of subverted Dilithium/Falcon/SPHINCS+
 implementations~\cite{chowdhury2022hpc}. Neither treats the final standards, their
 public-randomness fields, host-assisted protocols, precomputation, or the escrow boundary.
 Our detectability bounds use the Bretagnolle--Huber inequality~\cite{bretagnolle1979huber}.
+
+\section{Ethical Considerations and Disclosure}
+All experiments ran on signing keys and devices we control; no third-party wallet, HSM, or user
+was targeted, and no deployed product was probed. The channels we exploit are properties of the
+published standards---verifier-unconstrained randomness fields and rejection sampling---not
+implementation bugs in any one product, so there is no single vendor to patch; the relevant
+audiences are the standards bodies and the hardware-wallet community, to whom the commit--reveal
+protocol, the SLH-DSA uniqueness guarantee, and the Falcon latency watchdog are directed. We judge
+that disclosure favors defenders: the exfiltration channels are evident to any adversary who reads
+the specifications, whereas the countermeasures are not obvious and are this paper's main
+contribution. We release code to aid reproduction and defense and report no zero-day in a fielded
+product.
 
 \section{Conclusion}
 As signing devices adopt NIST PQC, exfiltration resistance diverges sharply by scheme. SLH-DSA
