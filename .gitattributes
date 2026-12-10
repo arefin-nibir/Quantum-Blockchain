@@ -1,0 +1,13 @@
+# Normalize line endings: store text as LF in the repo, check out native locally.
+* text=auto eol=lf
+
+# Keep shell scripts LF even on Windows checkouts; PowerShell scripts CRLF.
+*.sh    text eol=lf
+*.ps1   text eol=crlf
+
+# Treat these as binary (never normalize or diff as text).
+*.pdf   binary
+*.png   binary
+*.zip   binary
+*.jpg   binary
+*.jpeg  binary
